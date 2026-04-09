@@ -1,8 +1,12 @@
 # QtScreenshot
 
+## Demo
+
+![Qtscreenshot](docs/demo.gif)
+
 ## Description
 
-A very simple screenshot tool for Qt and C++
+A screenshot tool for Qt and C++
 
 ## Build
 
