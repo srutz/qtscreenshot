@@ -2,6 +2,7 @@
 #include "capture.h"
 #include "configmanager.h"
 #include "toast.h"
+#include "portalscreenshot.h"
 #include <QGuiApplication>
 #include <QApplication>
 #include <QScreen>
@@ -25,12 +26,10 @@ void Capture::captureScreenshotWorker(const Screenshot *screenshot, bool hasSele
 {
     auto mutable_screenshot = const_cast<Screenshot*>(screenshot);
     mutable_screenshot->hide();
-    QTimer::singleShot(200, [=]() {
-        auto screen = QGuiApplication::primaryScreen();
-        if (screen) {
-            auto image = hasSelection
-                ? screen->grabWindow(0, selectionRect.x(), selectionRect.y(), selectionRect.width(), selectionRect.height())
-                : screen->grabWindow(0);
+    auto finish = [=](QPixmap image, const QString &error) {
+        if (image.isNull()) {
+            Toast::showToast(screenshot->overlay(), "Capture failed: " + error, 4000);
+        } else {
             QApplication::clipboard()->setPixmap(image);
             auto msg = hasSelection
                 ? QString::fromUtf8(u8"📸 Capture complete. Screenshot of size %1 x %2 saved to clipboard.").arg(selectionRect.size().width()).arg(selectionRect.size().height())
@@ -39,15 +38,32 @@ void Capture::captureScreenshotWorker(const Screenshot *screenshot, bool hasSele
             QApplication::beep();
             auto imageList = ImageList::instance();
             QString filename = ConfigManager::instance().filenameMask();
-            // replace %d with the current date
             filename.replace("%d", QDateTime::currentDateTime().toString("yyyy-MM-dd"));
-            // replace %t with the current time
             filename.replace("%t", QDateTime::currentDateTime().toString("yyyy-MM-dd_HH-mm-ss"));
-
             imageList->addImage(ImageSpec{true, image, filename});
             imageList->setIndex(imageList->size() - 1);
         }
         mutable_screenshot->show();
         onComplete();
+    };
+
+    QTimer::singleShot(200, [=]() {
+        auto screen = QGuiApplication::primaryScreen();
+        if (!screen) { finish(QPixmap(), "no screen"); return; }
+        if (PortalScreenshot::isWayland()) {
+            PortalScreenshot::grab([=](QPixmap full, QString error) {
+                if (full.isNull() || !hasSelection) { finish(full, error); return; }
+                // selection is in logical coords, the portal image is in physical pixels
+                double sx = full.width() / double(screen->geometry().width());
+                double sy = full.height() / double(screen->geometry().height());
+                QRect r(qRound(selectionRect.x() * sx), qRound(selectionRect.y() * sy),
+                        qRound(selectionRect.width() * sx), qRound(selectionRect.height() * sy));
+                finish(full.copy(r), QString());
+            });
+        } else {
+            finish(hasSelection
+                ? screen->grabWindow(0, selectionRect.x(), selectionRect.y(), selectionRect.width(), selectionRect.height())
+                : screen->grabWindow(0), QString());
+        }
     });
 }

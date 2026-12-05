@@ -1,3 +1,4 @@
+#include <QWindow>
 #include "screenshot.h"
 #include "capture.h"
 #include "settings.h"
@@ -128,6 +129,11 @@ Screenshot::Screenshot() : QMainWindow()
     adjustSize();
     // setMinimumHeight(500);
     resize(800, 600);
+    // mouse tracking on all children so hover over the edges updates the resize cursor
+    for (auto *w : findChildren<QWidget *>())
+        w->setMouseTracking(true);
+    setMouseTracking(true);
+    qApp->installEventFilter(this);
 
     connect(m_overlay, &Overlay::visibilityChanged, this, [this](OverlayVisiblity visible) {
         if (visible == VISIBLE) {
@@ -298,60 +304,39 @@ void Screenshot::resizeEvent(QResizeEvent *event) {
     m_sheet->layout(false);
 }
 
-void Screenshot::mousePressEvent(QMouseEvent *event) {
-    if (event->button() == Qt::LeftButton) {
-        m_resizeDirection = getResizeDirection(event->pos());
-        if (m_resizeDirection != NoResize) {
-            m_resizing = true;
-            m_lastMousePos = event->globalPosition().toPoint();
-            event->accept();
-        } else {
-            // If not resizing, allow dragging the window
-            m_lastMousePos = event->globalPosition().toPoint();
-            event->ignore();
-        }
-    }
-}
+bool Screenshot::eventFilter(QObject *watched, QEvent *event) {
+    const auto type = event->type();
+    if (type != QEvent::MouseMove && type != QEvent::MouseButtonPress)
+        return QMainWindow::eventFilter(watched, event);
 
-void Screenshot::mouseMoveEvent(QMouseEvent *event) {
-    if (m_resizing) {
-        QPoint diff = event->globalPosition().toPoint() - m_lastMousePos;
-        QRect newRect = geometry();
+    auto *widget = qobject_cast<QWidget *>(watched);
+    if (!widget || widget->window() != this || isMaximized() || isFullScreen())
+        return QMainWindow::eventFilter(watched, event);
 
-        if (m_resizeDirection & North) {
-            newRect.setTop(newRect.top() + diff.y());
-        }
-        if (m_resizeDirection & South) {
-            newRect.setBottom(newRect.bottom() + diff.y());
-        }
-        if (m_resizeDirection & West) {
-            newRect.setLeft(newRect.left() + diff.x());
-        }
-        if (m_resizeDirection & East) {
-            newRect.setRight(newRect.right() + diff.x());
-        }
-        setGeometry(newRect);
-        m_lastMousePos = event->globalPosition().toPoint();
-        event->accept();
-    } else {
-        setCursorShape(getResizeDirection(event->pos()));
-        event->ignore();
-    }
-}
+    auto *me = static_cast<QMouseEvent *>(event);
+    const int dir = getResizeDirection(mapFromGlobal(me->globalPosition().toPoint()));
 
-void Screenshot::mouseReleaseEvent(QMouseEvent *event) {
-    if (m_resizing) {
-        m_resizing = false;
-        setCursorShape(NoResize); // Reset cursor
-        event->accept();
-    } else {
-        event->ignore();
+    if (type == QEvent::MouseMove) {
+        if (me->buttons() == Qt::NoButton)
+            setCursorShape(dir);
+        return false;
     }
+    if (me->button() == Qt::LeftButton && dir != NoResize) {
+        Qt::Edges edges;
+        if (dir & North) edges |= Qt::TopEdge;
+        if (dir & South) edges |= Qt::BottomEdge;
+        if (dir & West)  edges |= Qt::LeftEdge;
+        if (dir & East)  edges |= Qt::RightEdge;
+        // let the window system do the resize: smooth, honors min sizes, works on Wayland
+        if (windowHandle() && windowHandle()->startSystemResize(edges))
+            return true;
+    }
+    return false;
 }
 
 int Screenshot::getResizeDirection(const QPoint &pos) {
     int direction = NoResize;
-    int border = 8; // Resize border width
+    int border = 14; // Resize border width
 
     if (pos.y() < border) {
         direction |= North;

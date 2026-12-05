@@ -21,12 +21,8 @@ public:
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
-    void mouseMoveEvent(QMouseEvent *event) override;
-    void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
-    bool m_dragging;
-    QPoint m_dragPosition;
     QPushButton *m_menuButton;
 };
 

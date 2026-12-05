@@ -27,9 +27,7 @@ public:
 protected:
     void keyPressEvent(QKeyEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
-    void mousePressEvent(QMouseEvent *event) override;
-    void mouseMoveEvent(QMouseEvent *event) override;
-    void mouseReleaseEvent(QMouseEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
 
@@ -54,9 +52,6 @@ private:
     Sheet *m_sheet = nullptr;
     QWidget *m_sheetContent = nullptr;
 
-    bool m_resizing = false;
-    int m_resizeDirection = NoResize;
-    QPoint m_lastMousePos;
     
     void setupSheet();
     int getResizeDirection(const QPoint &pos);

@@ -1,10 +1,11 @@
+#include <QWindow>
 
 
 #include "titlebar.h"
 #include "util.h"
 #include <QPushButton>
 
-TitleBar::TitleBar(QWidget *parent) : QWidget(parent), m_dragging(false)
+TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
 {
     setFixedHeight(30);
     auto layout = new QHBoxLayout(this);
@@ -75,28 +76,12 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent), m_dragging(false)
 
 void TitleBar::mousePressEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton)
-    {
-        m_dragging = true;
-        m_dragPosition = (event->globalPosition() - window()->frameGeometry().topLeft()).toPoint();
+    if (event->button() == Qt::LeftButton && window()->windowHandle()
+        && window()->windowHandle()->startSystemMove()) {
         event->accept();
+        return;
     }
-}
-
-void TitleBar::mouseMoveEvent(QMouseEvent *event)
-{
-    if (event->buttons() & Qt::LeftButton && m_dragging)
-    {
-        auto position = event->globalPosition() - m_dragPosition;
-        window()->move(position.toPoint());
-        event->accept();
-    }
-}
-
-void TitleBar::mouseReleaseEvent(QMouseEvent *event)
-{
-    m_dragging = false;
-    event->accept();
+    QWidget::mousePressEvent(event);
 }
 
 QPushButton* TitleBar::menuButton() const
