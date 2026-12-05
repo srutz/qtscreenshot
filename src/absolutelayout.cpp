@@ -93,7 +93,7 @@ void AbsoluteLayout::setGeometry(const QRect &rect)
             size = QSize(rect.width(), rect.height());
         }
 
-        qDebug() << "Setting geometry for item at position" << pos << "with size" << size;
+        //qDebug() << "Setting geometry for item at position" << pos << "with size" << size;
 
         // Make sure the widget is visible and positioned correctly
         QRect itemGeometry(rect.topLeft() + pos, size);
