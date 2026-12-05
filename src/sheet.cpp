@@ -31,7 +31,7 @@ Sheet::Sheet(QWidget *content, QWidget *parent)
     //sidepanelPalette.setColor(QPalette::Window, Qt::white);
     //m_sidepanel->setAutoFillBackground(true);
     //m_sidepanel->setPalette(sidepanelPalette);
-    m_sidepanel->setStyleSheet("QWidget { background-color: #ff00000; }");
+    //m_sidepanel->setStyleSheet("QWidget { background-color: #ff0000; }");
 
     auto contentLayout = new QVBoxLayout(m_sidepanel);
     contentLayout->setContentsMargins(QMargins(0, 0, 0, 0));

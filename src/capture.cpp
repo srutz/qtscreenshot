@@ -47,7 +47,12 @@ void Capture::captureScreenshotWorker(const Screenshot *screenshot, bool hasSele
         onComplete();
     };
 
-    QTimer::singleShot(200, [=]() {
+    #ifdef Q_OS_MACOS
+    const int hideDelayMs = 500; // allow window fade-out animations to finish
+#else
+    const int hideDelayMs = 200;
+#endif
+    QTimer::singleShot(hideDelayMs, [=]() {
         auto screen = QGuiApplication::primaryScreen();
         if (!screen) { finish(QPixmap(), "no screen"); return; }
         if (PortalScreenshot::isWayland()) {
