@@ -46,6 +46,13 @@ void ImageList::addImage(const ImageSpec &image) {
     emit statusChanged();
 }
 
+void ImageList::setImage(int index, const ImageSpec &image) {
+    if (index >= 0 && index < m_images.size()) {
+        m_images[index] = image;
+        emit statusChanged();
+    }
+}
+
 void ImageList::removeImage(int index) {
     if (index >= 0 && index < m_images.size()) {
         m_images.erase(m_images.begin() + index);

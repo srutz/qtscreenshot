@@ -8,10 +8,14 @@
 
 using namespace std;
 
+class EditDocument;
+
 struct ImageSpec {
     bool m_valid = false;
     QPixmap m_pixmap = QPixmap();
     QString m_filename = "";
+    // layers + undo history, created the first time the image is edited
+    shared_ptr<EditDocument> m_doc;
 };
 
 class ImageList : public QObject
@@ -32,6 +36,7 @@ public:
     ImageSpec currentImage() const;
 
     void addImage(const ImageSpec &image);
+    void setImage(int index, const ImageSpec &image);
     void removeImage(int index);
     int size() const;
     void clear();

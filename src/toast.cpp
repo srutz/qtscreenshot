@@ -30,25 +30,24 @@ Toast::Toast(const QString &message, int duration, QWidget *parent)
     QTimer::singleShot(duration, this, &Toast::deleteLater);
 }
 
-void Toast::showAtTopCenterOf(QWidget *parentWindow)
+void Toast::showAtBottomCenterOf(QWidget *parentWindow)
 {
     if (!parentWindow)
         return;
     QRect parentGeometry = parentWindow->geometry();
     int x = parentGeometry.x() + (parentGeometry.width() - this->width()) / 2;
-    //int y = parentGeometry.y() + parentGeometry.height() - this->height() - 8;
-    int y = parentGeometry.y() + 8;
+    int y = parentGeometry.y() + parentGeometry.height() - this->height() - 24;
     move(x, y);
     show();
 }
 
 void Toast::showToast(const QWidget *widget, const QString &message, int duration)
 {
-    // Show a toast notification at the top center of the main window
+    // Show a toast notification at the bottom center of the main window
     auto mainWindow = getMainWindow(widget);
     Toast *toast = new Toast(message, duration);
     toast->resize(300, 80);
-    toast->showAtTopCenterOf(mainWindow ? mainWindow : widget->window());
+    toast->showAtBottomCenterOf(mainWindow ? mainWindow : widget->window());
 }
 
 

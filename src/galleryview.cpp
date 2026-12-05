@@ -2,6 +2,7 @@
 #include "toast.h"
 #include "util.h"
 #include "ocr.h"
+#include "editorwidget.h"
 #include <memory>
 #include <QApplication>
 #include <QStyle>
@@ -104,11 +105,17 @@ GalleryView::GalleryView(QWidget *parent)
         thread->start();
     });
     fileLayout->addWidget(ocrButton);
+
+    auto editButton = new QPushButton("Edit", this);
+    Util::applyFlatButtonStyle(editButton);
+    connect(editButton, &QPushButton::clicked, this, [this]() { editCurrentImage(); });
+    fileLayout->addWidget(editButton);
     fileLayout->addStretch();
 
 
     outerLayout->setContentsMargins(0, 4, 0, 4);
     outerLayout->setSpacing(0);
+    m_imageArea = horizontalWrapper;
     outerLayout->addWidget(horizontalWrapper);
     outerLayout->addWidget(m_fileArea);
     m_fileArea->setEnabled(false);
@@ -144,6 +151,49 @@ GalleryView::GalleryView(QWidget *parent)
     }); 
 }
 
+
+// swaps the image area for the editor, right where the image is shown
+void GalleryView::editCurrentImage()
+{
+    if (m_editor) {
+        return;
+    }
+    const int index = m_input->index();
+    auto spec = m_input->image(index);
+    if (!spec.m_valid || spec.m_pixmap.isNull()) {
+        return;
+    }
+    // the layers (and so the undo history) live with the image
+    if (!spec.m_doc) {
+        spec.m_doc = make_shared<EditDocument>(spec.m_pixmap.toImage());
+        m_input->setImage(index, spec);
+    }
+    m_editor = new EditorWidget(spec.m_doc, this);
+    m_editIndex = index;
+    connect(m_editor, &EditorWidget::finished, this, &GalleryView::finishEditing);
+    m_imageArea->hide();
+    m_fileArea->setEnabled(false);
+    static_cast<QVBoxLayout*>(layout())->insertWidget(0, m_editor, 1);
+}
+
+void GalleryView::finishEditing(bool accepted)
+{
+    if (!m_editor) {
+        return;
+    }
+    auto editor = m_editor;
+    m_editor = nullptr; // so that the statusChanged below does not end editing again
+    auto spec = m_input->image(m_editIndex);
+    if (accepted && spec.m_doc) {
+        spec.m_pixmap = QPixmap::fromImage(spec.m_doc->flatten());
+        m_input->setImage(m_editIndex, spec);
+        Toast::showToast(this, QString::fromUtf8(u8"✏️ Image edited"), 2000);
+    }
+    layout()->removeWidget(editor);
+    editor->deleteLater();
+    m_imageArea->show();
+    rehashImage();
+}
 
 void GalleryView::layoutImages()
 {
@@ -212,6 +262,10 @@ void GalleryView::step(int direction)
 
 void GalleryView::rehashImage()
 {
+    // the list changed under the editor (new capture, other image): drop the edit
+    if (m_editor) {
+        m_editor->reject();
+    }
     //qDebug() << "rehashImage" << m_input->index() << m_input->size();
     auto currentImage = m_input->image(m_input->index());
     auto prevImage = m_input->image(m_input->index() -1);

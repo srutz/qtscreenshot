@@ -9,7 +9,7 @@ class Toast : public QWidget {
     Q_OBJECT
 public:
     explicit Toast(const QString &message, int duration, QWidget *parent = nullptr);
-    void showAtTopCenterOf(QWidget *parentWindow);
+    void showAtBottomCenterOf(QWidget *parentWindow);
     static void showToast(const QWidget *widget, const QString &message, int duration = 3000);
 };
 

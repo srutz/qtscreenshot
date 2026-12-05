@@ -3,6 +3,7 @@
 
 #include "imagelist.h"
 #include "imageview.h"
+#include "editorwidget.h"
 #include <memory>
 #include <vector>
 #include <QLabel>
@@ -30,10 +31,15 @@ class GalleryView : public QWidget
     QLineEdit *m_statusLabel;
     QWidget *m_fileArea;
     bool m_transitioning = false;
+    QWidget *m_imageArea = nullptr;
+    EditorWidget *m_editor = nullptr;
+    int m_editIndex = -1;
 
     void setImageSpec(const ImageSpec &spec, ImageView *imageView, bool appylTitle = false);
     void layoutImages();
     void rehashImage();
+    void editCurrentImage();
+    void finishEditing(bool accepted);
 
 public:
     explicit GalleryView(QWidget *parent = nullptr);
