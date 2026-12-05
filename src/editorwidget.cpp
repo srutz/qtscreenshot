@@ -2,6 +2,7 @@
 #include <QButtonGroup>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QShortcut>
@@ -17,14 +18,23 @@ static QPushButton *makeButton(const QString &text, const QString &tip, bool che
     return b;
 }
 
-// square button showing a Lucide glyph
-static QPushButton *makeIconButton(const QString &glyph, const QString &tip)
+// compact square button showing a Lucide glyph
+static QPushButton *makeIconButton(ushort glyph, const QString &tip, bool checkable = false)
 {
-    auto b = makeButton(glyph, tip);
+    auto b = makeButton(QString(QChar(glyph)), tip, checkable);
     b->setAccessibleName(tip);
     b->setFont(QFont("Lucide", 14));
-    b->setFixedWidth(40);
+    b->setFixedSize(32, 30);
     return b;
+}
+
+static QFrame *separator()
+{
+    auto f = new QFrame;
+    f->setFrameShape(QFrame::VLine);
+    f->setFrameShadow(QFrame::Plain);
+    f->setStyleSheet("color: #d4d4d4;");
+    return f;
 }
 
 static void styleColorButton(QPushButton *button, const QColor &color)
@@ -38,7 +48,7 @@ EditorWidget::EditorWidget(std::shared_ptr<EditDocument> document, QWidget *pare
     : QWidget(parent), m_doc(std::move(document))
 {
     setStyleSheet(
-        "QPushButton { border: 1px solid #d4d4d4; border-radius: 4px; padding: 6px 10px; color: #0f0f0f; }"
+        "QPushButton { border: 1px solid #d4d4d4; border-radius: 4px; padding: 0 8px; color: #0f0f0f; }"
         "QPushButton:hover { background-color: #e5e5e5; }"
         "QPushButton:checked { background-color: #cfcfcf; border-color: #a3a3a3; }"
         "QPushButton:disabled { background-color: #f0f0f0; color: #a0a0a0; }"
@@ -47,74 +57,79 @@ EditorWidget::EditorWidget(std::shared_ptr<EditDocument> document, QWidget *pare
     m_canvas = new EditCanvas(m_doc.get(), this);
     m_canvas->setTool(EditCanvas::Tool::Crop);
 
-    // --- toolbar: image
-    auto imageRow = new QHBoxLayout;
-    // Lucide codepoints: rotate-ccw, rotate-cw, move-horizontal, move-vertical
-    auto rotL = makeIconButton(QString::fromUtf8(u8"\uea8c"), tr("Rotate the image 90° counter-clockwise"));
-    auto rotR = makeIconButton(QString::fromUtf8(u8"\uea8d"), tr("Rotate the image 90° clockwise"));
-    auto flipH = makeIconButton(QString::fromUtf8(u8"\uea51"), tr("Flip the image horizontally (mirror left / right)"));
-    auto flipV = makeIconButton(QString::fromUtf8(u8"\uea52"), tr("Flip the image vertically (mirror top / bottom)"));
-    // Lucide codepoints: undo, redo
-    m_undoButton = makeIconButton(QString::fromUtf8(u8"\ueaf3"), tr("Undo the last edit (Ctrl+Z)"));
-    m_redoButton = makeIconButton(QString::fromUtf8(u8"\uea82"), tr("Redo the undone edit (Ctrl+Shift+Z)"));
-    for (auto b : {rotL, rotR, flipH, flipV}) imageRow->addWidget(b);
-    imageRow->addSpacing(12);
-    imageRow->addWidget(m_undoButton);
-    imageRow->addWidget(m_redoButton);
-    imageRow->addSpacing(12);
-    imageRow->addWidget(new QLabel(tr("Ratio")));
+    // --- single toolbar
+    auto bar = new QHBoxLayout;
+    bar->setSpacing(4);
+    auto rotL = makeIconButton(0xea8c,
+                               tr("Rotate the image 90° counter-clockwise"));
+    auto rotR = makeIconButton(0xea8d,
+                               tr("Rotate the image 90° clockwise"));
+    auto flipH = makeIconButton(0xea51,
+                                tr("Flip the image horizontally (mirror left / right)"));
+    auto flipV = makeIconButton(0xea52,
+                                tr("Flip the image vertically (mirror top / bottom)"));
+    m_undoButton = makeIconButton(0xeaf3,
+                                  tr("Undo the last edit (Ctrl+Z)"));
+    m_redoButton = makeIconButton(0xea82,
+                                  tr("Redo the undone edit (Ctrl+Shift+Z)"));
+    for (auto b : {rotL, rotR, flipH, flipV}) bar->addWidget(b);
+    bar->addWidget(separator());
+    bar->addWidget(m_undoButton);
+    bar->addWidget(m_redoButton);
+    bar->addWidget(separator());
     auto ratio = new QComboBox;
+    ratio->setToolTip(tr("Aspect ratio of the selection"));
     ratio->addItem("Free", 0.0);
     ratio->addItem("1:1", 1.0);
     ratio->addItem("4:3", 4.0 / 3);
     ratio->addItem("3:2", 3.0 / 2);
     ratio->addItem("16:9", 16.0 / 9);
-    imageRow->addWidget(ratio);
-    imageRow->addWidget(new QLabel(tr("Width")));
+    bar->addWidget(ratio);
     m_widthBox = new QSpinBox;
+    m_widthBox->setToolTip(tr("Output width"));
+    m_widthBox->setSuffix(" px");
     m_widthBox->setRange(1, 16384);
-    imageRow->addWidget(m_widthBox);
-    m_cropButton = makeButton(tr("Apply crop / scale"), tr("Bake the selection and output width into the image"));
-    imageRow->addWidget(m_cropButton);
-    imageRow->addStretch();
+    bar->addWidget(m_widthBox);
+    m_cropButton = makeIconButton(0xe9b4,
+                                  tr("Apply crop / scale: bake the selection and output width into the image"));
+    bar->addWidget(m_cropButton);
+    bar->addWidget(separator());
 
-    // --- toolbar: annotation layer
-    auto layerRow = new QHBoxLayout;
-    layerRow->addWidget(new QLabel(tr("Layer")));
-    auto cropTool = makeButton(tr("Crop / select"), tr("Crop / select"), true);
-    auto arrowTool = makeButton(tr("Arrow"), tr("Arrow"), true);
-    auto markerTool = makeButton(tr("Marker"), tr("Highlight marker"), true);
+    auto cropTool = makeIconButton(0xe99b,
+                                   tr("Crop / select"), true);
+    auto arrowTool = makeIconButton(0xe921, tr("Arrow"), true);
+    auto markerTool = makeIconButton(0xea00,
+                                     tr("Highlight marker"), true);
     cropTool->setChecked(true);
     auto tools = new QButtonGroup(this);
     tools->setExclusive(false); // so that the active tool can be deselected
     tools->addButton(cropTool, int(EditCanvas::Tool::Crop));
     tools->addButton(arrowTool, int(EditCanvas::Tool::Arrow));
     tools->addButton(markerTool, int(EditCanvas::Tool::Marker));
-    for (auto b : {cropTool, arrowTool, markerTool}) layerRow->addWidget(b);
+    for (auto b : {cropTool, arrowTool, markerTool}) bar->addWidget(b);
     auto colorButton = makeButton(QString(), tr("Annotation color"));
+    colorButton->setFixedHeight(30);
     styleColorButton(colorButton, m_canvas->color());
-    layerRow->addWidget(colorButton);
-    auto hideButton = makeButton(tr("Hide"), tr("Hide / show the annotation layer"), true);
-    m_clearButton = makeButton(tr("Clear"), tr("Clear annotations"));
-    layerRow->addWidget(hideButton);
-    layerRow->addWidget(m_clearButton);
-    layerRow->addStretch();
+    bar->addWidget(colorButton);
+    auto hideButton = makeIconButton(0xe9b7, tr("Hide / show the annotation layer"), true);
+    m_clearButton = makeIconButton(0xeae5,
+                                   tr("Clear annotations"));
+    bar->addWidget(hideButton);
+    bar->addWidget(m_clearButton);
+    bar->addStretch();
 
-    // --- footer
-    auto footer = new QHBoxLayout;
+    auto cancel = makeIconButton(0xeb15, tr("Cancel: discard the changes made in this window (Esc)"));
+    auto done = makeIconButton(0xe954, tr("Done: keep the edited image"));
+    bar->addWidget(cancel);
+    bar->addWidget(done);
+
+    // --- status line
     m_info = new QLabel;
-    footer->addWidget(m_info);
-    footer->addStretch();
-    auto cancel = makeButton(tr("Cancel"), tr("Discard the changes made in this window"));
-    auto done = makeButton(tr("Done"), tr("Keep the edited image"));
-    footer->addWidget(cancel);
-    footer->addWidget(done);
 
     auto layout = new QVBoxLayout(this);
-    layout->addLayout(imageRow);
-    layout->addLayout(layerRow);
+    layout->addLayout(bar);
     layout->addWidget(m_canvas, 1);
-    layout->addLayout(footer);
+    layout->addWidget(m_info);
 
     // --- wiring
     auto doc = m_doc.get();
@@ -164,6 +179,7 @@ EditorWidget::EditorWidget(std::shared_ptr<EditDocument> document, QWidget *pare
     });
     connect(hideButton, &QPushButton::toggled, this, [=, this](bool hidden) {
         m_canvas->setAnnotationsVisible(!hidden);
+        hideButton->setText(QString(QChar(hidden ? 0xe9b6 : 0xe9b7)));
         if (hidden && (m_canvas->tool() == EditCanvas::Tool::Arrow || m_canvas->tool() == EditCanvas::Tool::Marker)) {
             for (auto b : tools->buttons()) b->setChecked(tools->id(b) == int(EditCanvas::Tool::Crop));
             m_canvas->setTool(EditCanvas::Tool::Crop);
