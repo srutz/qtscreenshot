@@ -6,7 +6,8 @@
 
 ## Description
 
-A screenshot tool for Qt and C++
+A screenshot tool for Qt and C++. This tool has an integrated editor and
+works on Windows, MacOS, Linux X11 and Linux-Wayland.
 
 ## Build
 

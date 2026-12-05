@@ -29,7 +29,7 @@ GalleryView::GalleryView(QWidget *parent)
     this->m_rightNavigation = new QWidget(this);
 
     auto setupNavigation = [=,this](QWidget *widget, const QIcon icon, auto onClick) {
-        auto layout = new QVBoxLayout(this);
+        auto layout = new QVBoxLayout();
         layout->setContentsMargins(0, 0, 0, 0);
         widget->setLayout(layout);
         auto button = new QPushButton(widget);
@@ -56,7 +56,7 @@ GalleryView::GalleryView(QWidget *parent)
 
 
     auto horizontalWrapper = new QWidget(this);
-    auto horizontalLayout = new QHBoxLayout(this);
+    auto horizontalLayout = new QHBoxLayout();
     horizontalWrapper->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     horizontalWrapper->setLayout(horizontalLayout);
     horizontalLayout->setContentsMargins(0, 0, 0, 0);
@@ -64,12 +64,12 @@ GalleryView::GalleryView(QWidget *parent)
     horizontalLayout->addWidget(m_imageViewContainer, 1);
     horizontalLayout->addWidget(m_rightNavigation);
 
-    auto outerLayout = new QVBoxLayout(this);
+    auto outerLayout = new QVBoxLayout();
     this->setLayout(outerLayout);
     horizontalWrapper->setStyleSheet("background-color: #737373");
 
     m_fileArea = new QWidget(this);
-    auto fileLayout = new QHBoxLayout(this);
+    auto fileLayout = new QHBoxLayout();
     m_fileArea->setLayout(fileLayout);
     m_fileArea->setContentsMargins(QMargins(0, 9, 0, 9));
     auto saveButton = new QPushButton("Save", this);

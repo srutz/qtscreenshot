@@ -28,4 +28,8 @@ qt_add_executable(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Widgets Qt6::DBus)
 
+if(APPLE)
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework CoreGraphics")
+endif()
+
 qt_finalize_executable(${PROJECT_NAME})

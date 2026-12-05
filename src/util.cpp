@@ -65,6 +65,5 @@ void Util::applyFlatButtonStyle(QPushButton *button)
         "}"
         "QPushButton:focus {"
         "    outline: none;"
-        "    box-shadow: 0 0 0 2px rgba(66, 165, 245, 0.5);"
         "}");
 }
