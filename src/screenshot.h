@@ -47,6 +47,8 @@ private:
     QAction *m_aboutAction;
     QAction *m_settingsAction;
     Overlay  *m_overlay;
+    QRect     m_savedGeometry;
+    bool      m_hasSavedGeometry = false;
     QSpinBox *m_delayBox;
     GalleryView *m_galleryView;
     Sheet *m_sheet = nullptr;

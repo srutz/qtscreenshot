@@ -110,6 +110,17 @@ GalleryView::GalleryView(QWidget *parent)
     Util::applyFlatButtonStyle(editButton);
     connect(editButton, &QPushButton::clicked, this, [this]() { editCurrentImage(); });
     fileLayout->addWidget(editButton);
+
+    auto copyButton = new QPushButton("Copy to clipboard", this);
+    Util::applyFlatButtonStyle(copyButton);
+    connect(copyButton, &QPushButton::clicked, this, [this]() {
+        auto currentImage = m_input->image(m_input->index());
+        if (currentImage.m_valid && !currentImage.m_pixmap.isNull()) {
+            QApplication::clipboard()->setPixmap(currentImage.m_pixmap);
+            Toast::showToast(this, QString::fromUtf8(u8"📋 Image copied to clipboard."), 3000);
+        }
+    });
+    fileLayout->addWidget(copyButton);
     fileLayout->addStretch();
 
 

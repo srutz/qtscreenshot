@@ -137,11 +137,18 @@ Screenshot::Screenshot() : QMainWindow()
 
     connect(m_overlay, &Overlay::visibilityChanged, this, [this](OverlayVisiblity visible) {
         if (visible == VISIBLE) {
+            if (this->isVisible()) {
+                m_savedGeometry = this->geometry();
+                m_hasSavedGeometry = true;
+            }
             this->hide();
         } else if (visible == CAPTURING) {
             this->hide();
         } else {
             this->show();
+            if (m_hasSavedGeometry) {
+                this->setGeometry(m_savedGeometry);
+            }
         } 
     });
 
