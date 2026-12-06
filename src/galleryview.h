@@ -6,6 +6,7 @@
 #include "editorwidget.h"
 #include <memory>
 #include <vector>
+#include <QAction>
 #include <QLabel>
 #include <QLineEdit>
 #include <QWidget>
@@ -34,6 +35,10 @@ class GalleryView : public QWidget
     QWidget *m_imageArea = nullptr;
     EditorWidget *m_editor = nullptr;
     int m_editIndex = -1;
+    QAction *m_saveAction = nullptr;
+    QAction *m_ocrAction = nullptr;
+    QAction *m_editAction = nullptr;
+    QAction *m_copyAction = nullptr;
 
     void setImageSpec(const ImageSpec &spec, ImageView *imageView, bool appylTitle = false);
     void layoutImages();

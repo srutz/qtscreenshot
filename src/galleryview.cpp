@@ -17,6 +17,8 @@
 #include <QElapsedTimer>
 #include <QThread>
 #include <QClipboard>
+#include <QAction>
+#include <QMenu>
 
 GalleryView::GalleryView(QWidget *parent)
     : QWidget{parent}
@@ -74,6 +76,21 @@ GalleryView::GalleryView(QWidget *parent)
     m_fileArea->setContentsMargins(QMargins(0, 9, 0, 9));
     auto saveButton = new QPushButton("Save", this);
     Util::applyFlatButtonStyle(saveButton);
+    // actions are shared by the buttons, the context menu and the shortcuts
+    auto makeAction = [this](const QString &text, const QKeySequence &shortcut = QKeySequence()) {
+        auto action = new QAction(text, this);
+        if (!shortcut.isEmpty()) {
+            action->setShortcut(shortcut);
+            action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        }
+        addAction(action);
+        return action;
+    };
+    m_saveAction = makeAction("Save", QKeySequence::Save);
+    m_ocrAction = makeAction("OCR");
+    m_editAction = makeAction("Edit");
+    m_copyAction = makeAction("Copy to clipboard", QKeySequence::Copy);
+    connect(saveButton, &QPushButton::clicked, m_saveAction, &QAction::trigger);
     auto label = new QLabel("Filename", this);
     fileLayout->addWidget(label);
     fileLayout->addWidget(m_statusLabel);
@@ -81,7 +98,8 @@ GalleryView::GalleryView(QWidget *parent)
 
     auto ocrButton = new QPushButton("OCR", this);
     Util::applyFlatButtonStyle(ocrButton);
-    connect(ocrButton, &QPushButton::clicked, this, [=,this]() {
+    connect(ocrButton, &QPushButton::clicked, m_ocrAction, &QAction::trigger);
+    connect(m_ocrAction, &QAction::triggered, this, [=,this]() {
         auto thread = new QThread();
         thread->setObjectName("Ocr-Thread");
         auto currentImage = m_input->image(m_input->index());
@@ -108,12 +126,14 @@ GalleryView::GalleryView(QWidget *parent)
 
     auto editButton = new QPushButton("Edit", this);
     Util::applyFlatButtonStyle(editButton);
-    connect(editButton, &QPushButton::clicked, this, [this]() { editCurrentImage(); });
+    connect(editButton, &QPushButton::clicked, m_editAction, &QAction::trigger);
+    connect(m_editAction, &QAction::triggered, this, [this]() { editCurrentImage(); });
     fileLayout->addWidget(editButton);
 
     auto copyButton = new QPushButton("Copy to clipboard", this);
     Util::applyFlatButtonStyle(copyButton);
-    connect(copyButton, &QPushButton::clicked, this, [this]() {
+    connect(copyButton, &QPushButton::clicked, m_copyAction, &QAction::trigger);
+    connect(m_copyAction, &QAction::triggered, this, [this]() {
         auto currentImage = m_input->image(m_input->index());
         if (currentImage.m_valid && !currentImage.m_pixmap.isNull()) {
             QApplication::clipboard()->setPixmap(currentImage.m_pixmap);
@@ -132,7 +152,21 @@ GalleryView::GalleryView(QWidget *parent)
     m_fileArea->setEnabled(false);
     QTimer::singleShot(0, this, [this] { layoutImages(); });
 
-    connect(saveButton, &QPushButton::clicked, this, [=,this]() {
+    m_imageArea->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_imageArea, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+        if (!m_fileArea->isEnabled()) {
+            return;
+        }
+        QMenu menu(this);
+        menu.addAction(m_copyAction);
+        menu.addAction(m_saveAction);
+        menu.addSeparator();
+        menu.addAction(m_editAction);
+        menu.addAction(m_ocrAction);
+        menu.exec(m_imageArea->mapToGlobal(pos));
+    });
+
+    connect(m_saveAction, &QAction::triggered, this, [=,this]() {
         auto currentImage = m_input->image(m_input->index());
         if (currentImage.m_valid) {
             // save in default pictures directory
@@ -184,6 +218,9 @@ void GalleryView::editCurrentImage()
     connect(m_editor, &EditorWidget::finished, this, &GalleryView::finishEditing);
     m_imageArea->hide();
     m_fileArea->setEnabled(false);
+    for (auto action : {m_saveAction, m_ocrAction, m_editAction, m_copyAction}) {
+        action->setEnabled(false); // no ctrl+c while editing
+    }
     static_cast<QVBoxLayout*>(layout())->insertWidget(0, m_editor, 1);
 }
 
@@ -298,6 +335,9 @@ void GalleryView::rehashImage()
     m_rightNavigation->findChild<QPushButton*>()->setEnabled(rightEnabled);
 
     m_fileArea->setEnabled(currentImage.m_valid);
+    for (auto action : {m_saveAction, m_ocrAction, m_editAction, m_copyAction}) {
+        action->setEnabled(currentImage.m_valid);
+    }
 }
 
 
